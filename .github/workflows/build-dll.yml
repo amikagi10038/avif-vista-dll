@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "avif_vista32.c"
+      - "avif_vista.c"
       - ".github/workflows/build-dll.yml"
 
 jobs:
@@ -101,7 +101,7 @@ jobs:
             -I"$RUNNER_TEMP/deps/avif-build" \
             -I"$RUNNER_TEMP/deps/aom" \
             -I"$RUNNER_TEMP/deps/aom-build" \
-            -shared avif_vista32.c \
+            -shared avif_vista.c \
             -o "$RUNNER_TEMP/out/avif_vista32.dll" \
             "$AVIF_LIB" \
             "$AOM_LIB" \
@@ -156,7 +156,7 @@ jobs:
       - name: Upload avif_vista32.dll artifact
         uses: actions/upload-artifact@v5
         with:
-          name: avif_vista32-win32
+          name: avif_vista-win32
           path: ${{ runner.temp }}/out/
           if-no-files-found: error
 
@@ -248,7 +248,7 @@ jobs:
             -I"$RUNNER_TEMP/deps/avif-build" \
             -I"$RUNNER_TEMP/deps/aom" \
             -I"$RUNNER_TEMP/deps/aom-build" \
-            -shared avif_vista32.c \
+            -shared avif_vista.c \
             -o "$RUNNER_TEMP/out/avif_vista64.dll" \
             "$AVIF_LIB" \
             "$AOM_LIB" \
