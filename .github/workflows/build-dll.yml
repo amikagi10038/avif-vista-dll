@@ -16,13 +16,14 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup MSYS2 (MINGW32 / i686)
         uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW32
           update: true
+          suppress-deprecation-warnings: msystem-mingw32
           install: >-
             git
             mingw-w64-i686-gcc
@@ -153,7 +154,7 @@ jobs:
           echo "Verification passed: avif_vista32.dll is Vista 32-bit compatible and statically linked."
 
       - name: Upload avif_vista32.dll artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: avif_vista32-win32
           path: ${{ runner.temp }}/out/
