@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define AVIF_VISTA32_MAX_DIM 16384
+#define AVIF_VISTA_MAX_DIM 16384
 
 #ifdef __cplusplus
 extern "C" {
@@ -66,8 +66,8 @@ __declspec(dllexport) int __stdcall DecodeAvifToPARGB(
     }
 
     if (decoder->image->width == 0 || decoder->image->height == 0 ||
-        decoder->image->width > AVIF_VISTA32_MAX_DIM ||
-        decoder->image->height > AVIF_VISTA32_MAX_DIM) {
+        decoder->image->width > AVIF_VISTA_MAX_DIM ||
+        decoder->image->height > AVIF_VISTA_MAX_DIM) {
         avifDecoderDestroy(decoder);
         return 0;
     }
