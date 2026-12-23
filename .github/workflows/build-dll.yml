@@ -106,6 +106,24 @@ jobs:
             "$AOM_LIB" \
             -static -static-libgcc \
             -Wl,--kill-at -Wl,-Bstatic -lpthread -Wl,-Bdynamic
+          {
+            echo "================================================================================"
+            echo "THIRD-PARTY SOFTWARE NOTICES AND INFORMATION"
+            echo "================================================================================"
+            echo ""
+            echo "--------------------------------------------------------------------------------"
+            echo "1. libavif (v1.2.1) - https://github.com/AOMediaCodec/libavif"
+            echo "--------------------------------------------------------------------------------"
+            cat "$RUNNER_TEMP/deps/libavif/LICENSE"
+            echo ""
+            echo "--------------------------------------------------------------------------------"
+            echo "2. libaom (v3.11.0) - https://aomedia.googlesource.com/aom"
+            echo "--------------------------------------------------------------------------------"
+            cat "$RUNNER_TEMP/deps/aom/LICENSE"
+            echo ""
+            echo "--- Alliance for Open Media Patent License 1.0 (PATENTS) ---"
+            cat "$RUNNER_TEMP/deps/aom/PATENTS"
+          } > "$RUNNER_TEMP/out/THIRD-PARTY-LICENSES.txt"
 
       - name: Verify imports and Vista compatibility
         run: |
@@ -138,5 +156,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: avif_vista32-win32
-          path: ${{ runner.temp }}/out/avif_vista32.dll
+          path: ${{ runner.temp }}/out/
           if-no-files-found: error
