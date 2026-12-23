@@ -159,3 +159,106 @@ jobs:
           name: avif_vista32-win32
           path: ${{ runner.temp }}/out/
           if-no-files-found: error
+
+  build-avif-vista64:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup MSYS2 (MINGW64 / x86_64)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          suppress-deprecation-warnings: msystem-mingw64
+          install: >-
+            git
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-pkg-config
+
+      - name: Fetch libaom and libavif sources
+        run: |
+          mkdir -p "$RUNNER_TEMP/deps"
+          cd "$RUNNER_TEMP/deps"
+          git clone --depth 1 --branch v3.11.0 https://aomedia.googlesource.com/aom
+          git clone --depth 1 --branch v1.2.1 https://github.com/AOMediaCodec/libavif.git
+
+      - name: Build static libaom (Vista x64, single-thread)
+        run: |
+          cd "$RUNNER_TEMP/deps"
+          cmake -S aom -B aom-build -G Ninja \
+            -DAOM_TARGET_CPU=generic \
+            -DCMAKE_C_FLAGS="-O2 -mtune=generic -D_WIN32_WINNT=0x0600 -DWINVER=0x0600 -static -static-libgcc" \
+            -DCMAKE_CXX_FLAGS="-O2 -mtune=generic -D_WIN32_WINNT=0x0600 -DWINVER=0x0600 -static -static-libgcc -static-libstdc++" \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DCONFIG_MULTITHREAD=0 \
+            -DCONFIG_WEBM_IO=0 \
+            -DCONFIG_AV1_ENCODER=0 \
+            -DENABLE_DOCS=0 \
+            -DENABLE_TESTS=0 \
+            -DENABLE_TOOLS=0 \
+            -DENABLE_EXAMPLES=0 \
+            -DENABLE_WERROR=0
+          ninja -C aom-build aom
+
+      - name: Build static libavif (libaom decoder only, no dav1d)
+        run: |
+          cd "$RUNNER_TEMP/deps"
+          AOM_INC="$(cygpath -m "$RUNNER_TEMP/deps/aom")"
+          AOM_LIB="$(cygpath -m "$RUNNER_TEMP/deps/aom-build/libaom.a")"
+
+          cmake -S libavif -B avif-build -G Ninja \
+            -DCMAKE_C_FLAGS="-O2 -mtune=generic -D_WIN32_WINNT=0x0600 -DWINVER=0x0600 -static -static-libgcc" \
+            -DCMAKE_CXX_FLAGS="-O2 -mtune=generic -D_WIN32_WINNT=0x0600 -DWINVER=0x0600 -static -static-libgcc -static-libstdc++" \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DAVIF_CODEC_AOM=SYSTEM \
+            -DAVIF_CODEC_AOM_DECODE=ON \
+            -DAVIF_CODEC_AOM_ENCODE=OFF \
+            -DAVIF_CODEC_DAV1D=OFF \
+            -DAVIF_CODEC_LIBGAV1=OFF \
+            -DAVIF_CODEC_RAV1E=OFF \
+            -DAVIF_CODEC_SVT=OFF \
+            -DAVIF_LIBYUV=OFF \
+            -DAVIF_BUILD_APPS=OFF \
+            -DAVIF_BUILD_EXAMPLES=OFF \
+            -DAVIF_BUILD_TESTS=OFF \
+            -DAVIF_ENABLE_WERROR=0 \
+            -DAOM_INCLUDE_DIR="${AOM_INC}" \
+            -DAOM_LIBRARY="${AOM_LIB}"
+          ninja -C avif-build avif
+
+      - name: Compile avif_vista64.dll
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p "$RUNNER_TEMP/out"
+          AVIF_LIB="$(find "$RUNNER_TEMP/deps/avif-build" -name "*avif*.a" | head -n 1)"
+          AOM_LIB="$(find "$RUNNER_TEMP/deps/aom-build" -name "*aom*.a" | head -n 1)"
+
+          gcc -O2 -mtune=generic \
+            -D_WIN32_WINNT=0x0600 -DWINVER=0x0600 \
+            -Wall -Wextra \
+            -I"$RUNNER_TEMP/deps/libavif/include" \
+            -I"$RUNNER_TEMP/deps/avif-build" \
+            -I"$RUNNER_TEMP/deps/aom" \
+            -I"$RUNNER_TEMP/deps/aom-build" \
+            -shared avif_vista32.c \
+            -o "$RUNNER_TEMP/out/avif_vista64.dll" \
+            "$AVIF_LIB" \
+            "$AOM_LIB" \
+            -static -static-libgcc \
+            -Wl,-Bstatic -lpthread -Wl,-Bdynamic
+
+      - name: Upload avif_vista64.dll artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: avif_vista64-x64
+          path: ${{ runner.temp }}/out/avif_vista64.dll
+          if-no-files-found: error
+          
